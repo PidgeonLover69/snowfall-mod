@@ -1,6 +1,7 @@
 #include "game.h"
 
 #include "buttons.h"
+#include "padkeys.h"
 #include "settings.h"
 
 #include <xinput.h>
@@ -103,6 +104,7 @@ bool pad(Pad* out) {
         if (direct(i, &s) != ERROR_SUCCESS) { missing[i] = t | 1; continue; }
         missing[i] = 0;
         memcpy(out, &s.Gamepad, sizeof *out);
+        out->buttons |= padFromKeys(g_held);
         return true;
     }
     return false;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3
+
+- Fixed: when a build or another loader brought the mod in at the very start of the game, before ViceHook knew the game, the mod took it for an unknown version and stayed off. It now waits and starts when the game is known.
+- Fixed: with a ViceHook older than 0.6.0 the menu could not be opened with LB held first, and the D-pad, A and B did nothing in it.
+- When the mod is loaded late, the falling flakes ask the picture's own way to the screen where to draw, instead of looking for it.
+
 ## 1.0.2
 
 - Works together with Dragon Mode, from version 1.0.4 of that mod on. The warning is gone.

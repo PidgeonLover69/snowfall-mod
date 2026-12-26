@@ -1,6 +1,7 @@
 // Snowfall: loaded by the script loader beside it. Starts the drawing part at once and the rest with the game's scripts.
 #include "buttons.h"
 #include "drawing.h"
+#include "early.h"
 #include "game.h"
 #include "menu.h"
 #include "settings.h"
@@ -118,7 +119,7 @@ void scriptMain() {
     static unsigned runs = 0;
     const unsigned mine = ++runs;
     const uint32_t loader = getHookVersion();
-    logf("Snowfall 1.0.2: scripts run%s, game build %u, loader %u.%u.%u, program %s", mine > 1 ? " again" : "", getGameVersion(), loader >> 16, loader >> 8 & 255, loader & 255, program().c_str());
+    logf("Snowfall 1.0.3: scripts run%s, game build %u, loader %u.%u.%u, program %s", mine > 1 ? " again" : "", getGameVersion(), loader >> 16, loader >> 8 & 255, loader & 255, program().c_str());
     keys::start();
     if (mine > 1) menu::shut();
     double hello = 0, report = 0, silent = 0, lost = 0, together = 0;
@@ -204,6 +205,12 @@ void scriptMain() {
 }
 }  // namespace
 
+static DWORD WINAPI startWhenKnown(void*) {
+    early::wait([] { return getGameBase(); }, [] { return getGameVersion(); },
+                [](void* image, unsigned build) { logf("Snowfall was loaded before the loader knew the game: starting now, build %u", build), drawing::start(image, build); }, [] { Sleep(5); });
+    return 0;
+}
+
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
     if (reason != DLL_PROCESS_ATTACH) return TRUE;
     DisableThreadLibraryCalls(module);
@@ -222,7 +229,8 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
     g_module = module;
     HMODULE self = nullptr;   // entries of other tables lead here: it stays until the program ends
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, reinterpret_cast<LPCWSTR>(&DllMain), &self);
-    drawing::start(getGameBase(), getGameVersion());
+    if (getGameBase() && getGameVersion()) drawing::start(getGameBase(), getGameVersion());
+    else if (const HANDLE t = CreateThread(nullptr, 0, startWhenKnown, nullptr, 0, nullptr)) CloseHandle(t);   // the loader does not know the game yet
     scriptRegister(module, scriptMain);
     return TRUE;
 }

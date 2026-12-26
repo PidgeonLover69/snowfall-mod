@@ -21,7 +21,7 @@ Snowfall does not include ViceHook. It was tested with version 0.3.2.
 ## Install
 
 1. Close the game.
-2. Download `Snowfall-Windows-v1.0.2.zip` from the [releases page](https://github.com/PidgeonLover69/snowfall-mod/releases/latest).
+2. Download `Snowfall-Windows-v1.0.3.zip` from the [releases page](https://github.com/PidgeonLover69/snowfall-mod/releases/latest).
 3. Open the zip and copy `Snowfall.asi` into your `mods` folder, next to `ViceHook.dll`.
 4. Start the game. It begins to snow a few seconds after you are in the world. The first time, a line at the top says which button opens the menu.
 

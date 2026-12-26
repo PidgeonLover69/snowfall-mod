@@ -2,7 +2,7 @@
 
 ## Step by step
 
-1. **Download** `Snowfall-Windows-v1.0.2.zip` from https://github.com/PidgeonLover69/snowfall-mod/releases/latest.
+1. **Download** `Snowfall-Windows-v1.0.3.zip` from https://github.com/PidgeonLover69/snowfall-mod/releases/latest.
 2. **Close the game.**
 3. **Find your `mods` folder.** It is the folder with `ViceHook.dll` in it. Where it is depends on the PC build you use:
    - usually it is beside the program that starts the game, or one folder above it;

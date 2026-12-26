@@ -455,7 +455,16 @@ void met(ID3D12CommandQueue* queue) {
 }
 ID3D12CommandQueue* wayOf(IUnknown* swap) {
     ID3D12CommandQueue* q = queueOf(swap);
-    if (!q && (q = heldBy(swap)) != nullptr) noted(swap, q), logf("flakes: the way to the screen was there first, its queue is found");
+    if (q) return q;
+    // A swap chain made on a queue hands that queue back as its device: asked first, before its memory is looked through.
+    ComPtr<IDXGISwapChain> s;
+    ComPtr<ID3D12CommandQueue> asked;
+    if (SUCCEEDED(swap->QueryInterface(IID_PPV_ARGS(&s))) && SUCCEEDED(s->GetDevice(IID_PPV_ARGS(&asked))) && asked && asked->GetDesc().Type == D3D12_COMMAND_LIST_TYPE_DIRECT) {
+        noted(swap, asked.Get());   // the swap chain keeps its queue alive
+        logf("flakes: the way to the screen was there first, its queue was asked for");
+        return asked.Get();
+    }
+    if ((q = heldBy(swap)) != nullptr) noted(swap, q), logf("flakes: the way to the screen was there first, its queue is found");
     return q;
 }
 void submitted(const Kept& k) {
