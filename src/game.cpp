@@ -70,7 +70,11 @@ bool inFront() {
     return w && pid == GetCurrentProcessId();
 }
 }  // namespace
-void start() { keyboardHandlerUnregister(onKey), keyboardHandlerRegister(onKey); }
+void start() {
+    keyboardHandlerUnregister(onKey);
+    memset(g_held, 0, sizeof g_held), memset(g_hits, 0, sizeof g_hits);
+    keyboardHandlerRegister(onKey);
+}
 void frame() {
     if (!inFront()) memset(g_held, 0, sizeof g_held);   // the end of a press in another window is not heard
     for (int k = 0; k < 256; ++k) g_new[k] = g_hits[k] > 0, g_hits[k] = 0;   // a tap shorter than a picture counts too

@@ -12,6 +12,7 @@ void watchDevices();                  // from now on every new device is noticed
 void lookForDevice();                 // when it was made before anyone watched
 void adopt(void* device);             // an ID3D12Device made before
 bool seen();                          // a device is known
+std::string card();                   // for the log: its name and driver
 bool load(std::string* why);          // from a thread of its own
 bool ready();
 void work();                          // makes programs that were asked for; from the same thread

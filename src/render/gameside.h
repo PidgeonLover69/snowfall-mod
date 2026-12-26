@@ -5,8 +5,9 @@
 #include <string>
 
 namespace gameside {
-enum class Standing { Waiting, Watching, Unknown };
+enum class Standing { Waiting, Watching, Unknown, Late };
 void watch(uint8_t* image, uint32_t build);   // puts itself before the game's device call; again until it is not Waiting
+void lookForDevice();                         // the scripts run and it is still Waiting: the game has its device already
 Standing standing();
 bool understood();                            // the layer's records read as expected
 void set(bool on);

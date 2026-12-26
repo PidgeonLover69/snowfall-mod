@@ -2,7 +2,7 @@
 
 ## Step by step
 
-1. **Download** `Snowfall-Windows-v1.0.0.zip` from https://github.com/PidgeonLover69/snowfall-mod/releases/latest.
+1. **Download** `Snowfall-Windows-v1.0.1.zip` from https://github.com/PidgeonLover69/snowfall-mod/releases/latest.
 2. **Close the game.**
 3. **Find your `mods` folder.** It is the folder with `ViceHook.dll` in it. Where it is depends on the PC build you use:
    - usually it is beside the program that starts the game, or one folder above it;
@@ -59,6 +59,7 @@ Close the game and delete `Snowfall.asi` and the folder `Snowfall`.
 | No line about Snowfall at all | ViceHook is not running. Is there a new `ViceHook.log` in the `mods` folder? If not, set up ViceHook first. If there is one, is `Snowfall.asi` really beside `ViceHook.dll`? |
 | "This version of the game is not supported" | The mod knows one version of the game and stays off with any other. |
 | "This build already has snow of its own" | Some PC builds bring snow themselves. Switch theirs off, or use theirs. |
+| "Snowfall was loaded too late" | Close the game and start it again. The mod has to be in the `mods` folder before the game starts. |
 | "Snow cannot be drawn on this setup" | Your build works in a way the mod does not know. It stays off so that nothing breaks. Please [send the log](https://github.com/PidgeonLover69/snowfall-mod/issues). |
 | Snow on the ground, but no flakes | Open the menu: the row *Falling Flakes* says why. |
 | The menu button does something else too | Change it, see above. |

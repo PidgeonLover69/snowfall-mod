@@ -1,4 +1,5 @@
 #include "flakes.h"
+#include "../guarded.h"
 #include "../log.h"
 #include "slots.h"
 
@@ -53,6 +54,17 @@ ID3D12CommandQueue* queueOf(IUnknown* swap) {
     for (const Pair& p : g_queues) if (p.swap == self.Get()) q = p.queue;
     ReleaseSRWLockShared(&g_queueLock);
     return q;
+}
+
+// A swap chain older than this mod: its object holds the queue, so one of the queues at work is looked for in it.
+std::atomic<ID3D12CommandQueue*> g_met[16] = {};
+ID3D12CommandQueue* heldBy(IUnknown* swap) {
+    for (uint64_t at = reinterpret_cast<uint64_t>(swap), end = at + 0x400; at < end; at += 8) {
+        uint64_t held = 0;
+        if (!guarded::copy(at, &held, sizeof held)) return nullptr;
+        for (const auto& m : g_met) if (held && reinterpret_cast<uint64_t>(m.load(std::memory_order_acquire)) == held) return m;
+    }
+    return nullptr;
 }
 
 struct Frame { ComPtr<ID3D12CommandAllocator> allocator; ComPtr<ID3D12GraphicsCommandList> list; uint64_t done = 0; bool timed = false; };
@@ -324,7 +336,7 @@ void shown(IDXGISwapChain* s, UINT flags) {
     DXGI_SWAP_CHAIN_DESC1 d{};
     if (FAILED(s->QueryInterface(IID_PPV_ARGS(&s3))) || FAILED(s3->GetDesc1(&d)) || d.Width < 320 || d.Height < 200) return;
     g_format = int(d.Format), g_size = uint64_t(d.Width) << 32 | d.Height;
-    ID3D12CommandQueue* const queue = queueOf(s);
+    ID3D12CommandQueue* const queue = wayOf(s);
     if (!queue) { if (++g_noQueue > 600 && !g_painted) g_refused = "the way to the screen is not known"; return; }
     if (queue->GetDesc().Type != D3D12_COMMAND_LIST_TYPE_DIRECT || FAILED(s3->GetBuffer(s3->GetCurrentBackBufferIndex(), IID_PPV_ARGS(&back))) || FAILED(back->GetDevice(IID_PPV_ARGS(&device))) || device.Get() != g_card.device.Get()) return;
     painted(queue, back.Get(), d.Format, g_colours == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 && d.Format == DXGI_FORMAT_R10G10B10A2_UNORM);
@@ -434,6 +446,17 @@ bool load(ID3D12Device* device, std::string* why) {
     if (!swapsWatched()) g_refused = "the way to the screen is not known", logf("flakes: %s", g_refused.load());
     g_loaded = true;
     return true;   // the snow on the ground does without the flakes
+}
+void met(ID3D12CommandQueue* queue) {
+    for (const auto& m : g_met) if (m.load(std::memory_order_relaxed) == queue) return;
+    if (queue->GetDesc().Type != D3D12_COMMAND_LIST_TYPE_DIRECT) return;
+    static std::atomic<unsigned> next{0};
+    g_met[next++ % std::size(g_met)] = queue;
+}
+ID3D12CommandQueue* wayOf(IUnknown* swap) {
+    ID3D12CommandQueue* q = queueOf(swap);
+    if (!q && (q = heldBy(swap)) != nullptr) noted(swap, q), logf("flakes: the way to the screen was there first, its queue is found");
+    return q;
 }
 void submitted(const Kept& k) {
     std::lock_guard<std::mutex> hold(g_line.lock);

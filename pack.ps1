@@ -1,5 +1,5 @@
 # Puts the download together: dist\Snowfall-Windows-v<version>.zip and its SHA-256. First build.bat.
-param([string]$Version = '1.0.0')
+param([string]$Version = '1.0.1')
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $stage = Join-Path $here 'build\pack'

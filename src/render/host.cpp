@@ -618,6 +618,7 @@ extern const int kListHookCount = int(std::size(kListHooks));
 void STDMETHODCALLTYPE onExecute(void* q, UINT n, ID3D12CommandList* const* lists) {
     was<decltype(&onExecute)>(g_queues, q, Execute)(q, n, lists);
     if (!g_track.load(std::memory_order_relaxed)) return;
+    flakes::met(static_cast<ID3D12CommandQueue*>(q));
     for (UINT i = 0; i < n; ++i) {
         State* const s = find(lists[i]);
         if (!s || !s->kept) continue;
@@ -863,6 +864,27 @@ void lookForDevice() {
     const ULONG held = d->Release();
     logf("drawing: the layer's device was there first, %lu hold it", held);
     if (held > 1) adopt(d.Get());
+}
+
+std::string card() {
+    const HMODULE dxgi = GetModuleHandleW(L"dxgi.dll");
+    const auto open = dxgi ? reinterpret_cast<HRESULT(WINAPI*)(REFIID, void**)>(GetProcAddress(dxgi, "CreateDXGIFactory1")) : nullptr;
+    ComPtr<IDXGIFactory1> factory;
+    ComPtr<IDXGIAdapter1> a;
+    if (!seen() || !g_device) return "no graphics device of the layer was seen";
+    const LUID id = g_device->GetAdapterLuid();
+    if (open && SUCCEEDED(open(IID_PPV_ARGS(&factory))))
+        for (UINT i = 0; factory->EnumAdapters1(i, a.ReleaseAndGetAddressOf()) == S_OK; ++i) {
+            DXGI_ADAPTER_DESC1 d{};
+            LARGE_INTEGER v{};
+            if (FAILED(a->GetDesc1(&d)) || d.AdapterLuid.LowPart != id.LowPart || d.AdapterLuid.HighPart != id.HighPart) continue;
+            a->CheckInterfaceSupport(__uuidof(IDXGIDevice), &v);
+            char name[256] = {}, text[400];
+            WideCharToMultiByte(CP_UTF8, 0, d.Description, -1, name, sizeof name - 1, nullptr, nullptr);
+            snprintf(text, sizeof text, "graphics card %s, driver %u.%u.%u.%u", name, HIWORD(v.HighPart), LOWORD(v.HighPart), HIWORD(v.LowPart), LOWORD(v.LowPart));
+            return text;
+        }
+    return "graphics card not known";
 }
 
 bool load(std::string* why) {

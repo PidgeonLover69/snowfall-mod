@@ -80,6 +80,20 @@ void wheelWaits(double now, const keys::Pad& p, int held) {
 void quiet() {   // while a new button is asked for, the buttons do nothing in the game
     for (uint32_t c : kPlaying) for (int group : {0, 2}) PAD::DISABLE_CONTROL_ACTION(group, c, TRUE);
 }
+std::string program() {   // its name without the folder, and its version
+    wchar_t path[MAX_PATH] = L"";
+    GetModuleFileNameW(nullptr, path, MAX_PATH - 1);
+    const wchar_t* const slash = wcsrchr(path, L'\\');
+    char name[300] = "";
+    WideCharToMultiByte(CP_UTF8, 0, slash ? slash + 1 : path, -1, name, sizeof name - 1, nullptr, nullptr);
+    std::string s = name;
+    const HRSRC r = FindResourceW(nullptr, MAKEINTRESOURCEW(1), MAKEINTRESOURCEW(16));
+    const HGLOBAL h = r ? LoadResource(nullptr, r) : nullptr;
+    const uint32_t* const w = h ? static_cast<const uint32_t*>(LockResource(h)) : nullptr;
+    for (DWORD i = 0; w && i + 4 <= SizeofResource(nullptr, r) / 4; ++i)
+        if (w[i] == 0xFEEF04BDu) { s += " " + std::to_string(w[i + 2] >> 16) + "." + std::to_string(w[i + 2] & 0xFFFF) + "." + std::to_string(w[i + 3] >> 16) + "." + std::to_string(w[i + 3] & 0xFFFF); break; }
+    return s;
+}
 std::string opens() {
     const settings::Values& v = settings::now;
     const std::string k = v.menuKey ? buttons::keyName(v.menuKey) : "", p = v.menuPad ? buttons::padName(v.menuPad) : "";
@@ -101,18 +115,19 @@ bool begun() {                 // once: the game's code is compared, then the ho
 const char* whyOff() { return g_off ? g_off : drawing::why(); }
 
 void scriptMain() {
-    static bool running = false;
-    if (running) return;
-    running = true;
+    static unsigned runs = 0;
+    const unsigned mine = ++runs;
+    const uint32_t loader = getHookVersion();
+    logf("Snowfall 1.0.1: scripts run%s, game build %u, loader %u.%u.%u, program %s", mine > 1 ? " again" : "", getGameVersion(), loader >> 16, loader >> 8 & 255, loader & 255, program().c_str());
     keys::start();
-    logf("Snowfall 1.0.0: scripts run, game build %u, loader %06X", getGameVersion(), getHookVersion());
+    if (mine > 1) menu::shut();
     double hello = 0, report = 0, silent = 0, lost = 0, together = 0;
     int heldBefore = 0;
     unsigned drawnAt = 0, foundAt = 0, askedAt = 0;
     drawing::Arrived since{};
     bool told = false, on = false;
     const char* spoken = nullptr;
-    for (;;) {
+    while (mine == runs) {   // a newer one takes over
         const double now = util::now();
         settings::look(now);
         keys::frame();
@@ -191,8 +206,20 @@ void scriptMain() {
 
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
     if (reason != DLL_PROCESS_ATTACH) return TRUE;
-    g_module = module;
     DisableThreadLibraryCalls(module);
+    // The loader can load all mods again while the game runs. The first copy stays with its entries and its snow,
+    // so a later copy only lends its name to the script of the first.
+    const HANDLE shared = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, 64, (L"Local\\snowfall-" + std::to_wstring(GetCurrentProcessId())).c_str());
+    const bool later = shared && GetLastError() == ERROR_ALREADY_EXISTS;
+    using Script = void (*)();
+    Script* const first = shared ? static_cast<Script*>(MapViewOfFile(shared, FILE_MAP_WRITE, 0, 0, 64)) : nullptr;
+    if (later && first && *first) {
+        scriptRegister(module, *first);
+        UnmapViewOfFile(first), CloseHandle(shared);
+        return TRUE;
+    }
+    if (first) *first = scriptMain;
+    g_module = module;
     HMODULE self = nullptr;   // entries of other tables lead here: it stays until the program ends
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, reinterpret_cast<LPCWSTR>(&DllMain), &self);
     drawing::start(getGameBase(), getGameVersion());

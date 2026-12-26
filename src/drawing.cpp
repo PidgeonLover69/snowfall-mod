@@ -20,20 +20,25 @@ unsigned g_build = 0;
 DWORD WINAPI worker(void*) {
     flakes::watchSwaps();
     // Other mods may put themselves before the same two calls: looked at again until both devices are there.
+    using gameside::Standing;
     int late = 0;
-    for (int i = 0; i < 60000; ++i) {
-        const bool waits = gameside::standing() == gameside::Standing::Waiting;
-        if (!waits && (host::seen() || gameside::standing() != gameside::Standing::Watching)) break;
+    for (int i = 0; !g_want; ++i) {
+        const bool waits = gameside::standing() == Standing::Waiting;
+        if (!waits && (host::seen() || gameside::standing() != Standing::Watching)) break;
         gameside::watch(g_image, g_build);
         if (!host::seen()) host::watchDevices();
-        if (!host::seen() && !waits) {   // the game has its device already, so the layer has one too
-            if (++late == 50) host::lookForDevice();
-        }
+        if (!host::seen() && !waits && ++late == 50) host::lookForDevice();   // the game has its device already, so the layer has one too
         Sleep(i > 2000 ? 20 : 1);
+    }
+    if (gameside::standing() == Standing::Waiting) gameside::lookForDevice();   // the scripts run, so the game has its device
+    if (gameside::standing() == Standing::Watching) {
+        if (!host::seen()) host::lookForDevice();
+        logf("drawing: %s", host::card().c_str());
     }
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
     while (!g_want) Sleep(100);
-    if (why()) return 0;
+    for (int i = 0; i < 100 && gameside::standing() == Standing::Watching && !gameside::understood(); ++i) Sleep(20);   // its first views are read back
+    if (const char* const off = why()) { g_failed = off; return 0; }
     std::string said;
     if (!host::load(&said)) {
         logf("drawing: not loaded: %s", said.c_str());
@@ -58,7 +63,8 @@ const char* why() {
     if (g_failed) return g_failed;
     switch (gameside::standing()) {
         case gameside::Standing::Unknown: return "Snowfall: this version of the game is not supported, so the mod stays off.";
-        case gameside::Standing::Waiting: return "Snowfall: snow cannot be drawn on this setup, so the mod stays off.";
+        case gameside::Standing::Late: return "Snowfall was loaded too late. Close the game and start it again.";
+        case gameside::Standing::Waiting: return "Snowfall: not ready yet. Try again in a moment.";
         case gameside::Standing::Watching: break;
     }
     if (!host::seen() || !gameside::understood() || host::refused()) return "Snowfall: snow cannot be drawn on this setup, so the mod stays off.";

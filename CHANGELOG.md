@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+- Fixed: at some starts the mod was loaded a moment after the game had set up its graphics, and said "snow cannot be drawn on this setup". It now finds the graphics that are already there. This also helps when it is loaded while you play.
+- Fixed: when ViceHook loaded all mods again while you play, Snowfall no longer worked until the next start of the game.
+- When the graphics cannot be found it says so: "Snowfall was loaded too late. Close the game and start it again."
+- The log names the graphics card, its driver, the program and the version of ViceHook.
+
 ## 1.0.0
 
 First public version, for Windows.

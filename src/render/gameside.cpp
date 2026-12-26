@@ -5,6 +5,7 @@
 #include "slots.h"
 
 #include <windows.h>
+#include <d3d12.h>
 
 #include <atomic>
 #include <cmath>
@@ -21,6 +22,7 @@ enum Device : int { CreateQueue = 8, CreateList = 12, CreateConstants = 17, Crea
 enum Queue : int { Present = 32, QueueSlots = 38 };
 // A view as the layers write it into the game's descriptor memory: a tag, then 62 bits and a kind.
 constexpr uint32_t kViewTag = 0x45495676u, kConstant = 1, kViewBytes = 32;
+constexpr uint32_t kTargetTag = 0x56545276u;   // a target's record: this, a word, the picture
 constexpr uint32_t kCameraEntry = 7, kCameraBytes = 480, kSnowEntry = 8, kSnowBytes = 144;
 constexpr size_t kCameraAt = 192, kViewAt = 352;
 
@@ -122,9 +124,15 @@ std::unordered_set<void*> g_shown;
 bool drawsShown(uint64_t handle) {
     AcquireSRWLockShared(&g_shownLock);
     const auto t = g_targetOf.find(handle);
-    const bool yes = t != g_targetOf.end() && g_shown.count(t->second);
+    const bool met = t != g_targetOf.end(), yes = met && g_shown.count(t->second);
     ReleaseSRWLockShared(&g_shownLock);
-    return yes;
+    if (met) return yes;
+    struct { uint32_t tag, word; void* picture; } r{};   // made before this mod: its record tells, asked once
+    if (!copied(handle, &r, sizeof r) || r.tag != kTargetTag) r.picture = nullptr;
+    AcquireSRWLockExclusive(&g_shownLock);
+    const bool shows = g_shown.count(g_targetOf.emplace(handle, r.picture).first->second) != 0;
+    ReleaseSRWLockExclusive(&g_shownLock);
+    return shows;
 }
 
 using BlendF = void (*)(void*, const float*);
@@ -283,6 +291,7 @@ const slots::Hook kDeviceHooks[] = {{CreateQueue, (void*)&onCreateQueue}, {Creat
 
 using CreateDeviceF = long (*)(void*, void*, const void*, void**);
 CreateDeviceF g_createDevice = nullptr;
+void** g_slot = nullptr;
 long onCreateDevice(void* adapter, void* params, const void* iid, void** out) {
     const long hr = g_createDevice(adapter, params, iid, out);
     if (hr >= 0 && out && *out) adopt(*out);
@@ -303,9 +312,39 @@ void watch(uint8_t* image, uint32_t build) {
     HMODULE in = nullptr;   // filled by the layer, whose code is in the program itself, or by another mod in between
     if (!to || !GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCWSTR>(to), &in)) return;
     if (reinterpret_cast<uint8_t*>(in) == image) { g_standing = Standing::Unknown; return; }
-    g_createDevice = reinterpret_cast<CreateDeviceF>(to);
+    g_createDevice = reinterpret_cast<CreateDeviceF>(to), g_slot = slot;
     slots::write(slot, reinterpret_cast<void*>(&onCreateDevice));
     logf("drawing: waiting for the game's graphics device");
+}
+// The layer has one device for the whole program and hands out the same one to whoever asks for it again. It is asked twice, so
+// that a layer which makes a new one each time is found out.
+void lookForDevice() {
+    if (g_standing != Standing::Waiting) return;
+    HMODULE in = nullptr;
+    void *device = nullptr, *again = nullptr, *allocator = nullptr, *list = nullptr, *queue = nullptr;
+    const bool known = g_createDevice && GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCWSTR>(g_createDevice), &in) && in == GetModuleHandleW(nullptr);
+    if (known) {
+        alignas(16) uint32_t params[64] = {0x00020004};   // the version of the interface; the layer reads no more
+        const auto release = [](void* o) { if (o) (*reinterpret_cast<unsigned long (***)(void*)>(o))[2](o); };
+        const bool one = g_createDevice(nullptr, params, &__uuidof(ID3D12Device), &device) >= 0 && device && g_createDevice(nullptr, params, &__uuidof(ID3D12Device), &again) >= 0 && again == device;
+        if (one) {
+            adopt(device);
+            // The game's lists and queues are older too. Each kind shares one table, and an empty one of its kind leads to it.
+            void** const table = *static_cast<void***>(device);
+            const auto makeAllocator = reinterpret_cast<long (*)(void*, uint32_t, const void*, void**)>(table[9]);
+            const auto makeList = reinterpret_cast<decltype(&onCreateList)>(table[CreateList]);
+            const auto makeQueue = reinterpret_cast<decltype(&onCreateQueue)>(table[CreateQueue]);
+            if (makeAllocator(device, 0, &__uuidof(ID3D12CommandAllocator), &allocator) >= 0 && allocator && makeList(device, 0, 0, allocator, nullptr, &__uuidof(ID3D12GraphicsCommandList), &list) >= 0 && list)
+                (*reinterpret_cast<long (***)(void*)>(list))[9](list);   // closed
+            const D3D12_COMMAND_QUEUE_DESC plain{};
+            if (makeQueue(device, &plain, &__uuidof(ID3D12CommandQueue), &queue) < 0) queue = nullptr;   // kept: the layer waits for the card when one goes
+        }
+        release(list), release(allocator), release(again), release(device);
+    }
+    void* const now = known ? *g_slot : nullptr;
+    logf("drawing: the game's device was made before this mod could see it (%s). Asked for again: %s", !g_createDevice ? "its call was never found" : now == reinterpret_cast<void*>(&onCreateDevice) ? "loaded late" : "the call was taken over by another mod or the layer",
+         !known ? "not possible here" : g_standing != Standing::Watching ? "not found" : !list ? "found, without its lists" : queue ? "found, with its lists and queues" : "found, with its lists");
+    if (g_standing != Standing::Watching || !list) g_standing = Standing::Late;
 }
 Standing standing() { return g_standing; }
 bool understood() { return g_agree >= 16 && g_differ == 0; }

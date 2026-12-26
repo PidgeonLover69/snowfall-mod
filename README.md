@@ -21,7 +21,7 @@ Snowfall does not include ViceHook. It was tested with version 0.3.2.
 ## Install
 
 1. Close the game.
-2. Download `Snowfall-Windows-v1.0.0.zip` from the [releases page](https://github.com/PidgeonLover69/snowfall-mod/releases/latest).
+2. Download `Snowfall-Windows-v1.0.1.zip` from the [releases page](https://github.com/PidgeonLover69/snowfall-mod/releases/latest).
 3. Open the zip and copy `Snowfall.asi` into your `mods` folder, next to `ViceHook.dll`.
 4. Start the game. It begins to snow a few seconds after you are in the world. The first time, a line at the top says which button opens the menu.
 
@@ -66,6 +66,7 @@ What it costs on that card: about 0.2 to 0.3 milliseconds a picture for the snow
 - Cars and people stay without snow, and nothing leaves tracks.
 - Roofs are known for about 20 metres around the camera. Further away snow can lie under them. The small roofs of bus stops are not known at all.
 - With HDR and an interface that the build shows as a picture of its own, flakes can lie over the interface.
+- If the mod is loaded while you play and not at the start, flakes can lie over an interface that is a picture of its own, and with HDR they can have the wrong brightness. A new start of the game cures both.
 - Flakes are drawn last, so they can also lie over the numbers a build shows for its speed.
 - If you choose View for the menu, the map needs View twice.
 - A quick press of LB may draw your weapon before the menu opens.
@@ -77,6 +78,8 @@ What it costs on that card: about 0.2 to 0.3 milliseconds a picture for the snow
 - which PC build you use and its version,
 - your graphics card and driver version,
 - what you did just before, and a picture if it looks wrong.
+
+The screen says "Snowfall was loaded too late"? Close the game and start it again. The mod has to be in the `mods` folder before the game starts.
 
 If the game does not start at all, take `Snowfall.asi` out of the `mods` folder and try again. If it starts then, please tell us.
 
