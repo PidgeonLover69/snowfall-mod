@@ -8,7 +8,8 @@ cl /nologo /std:c++17 /O2 /EHsc /MT /utf-8 /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN 
 cl /nologo /std:c++17 /O2 /EHsc /MT /utf-8 /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /D_CRT_SECURE_NO_WARNINGS /Isrc /Ithird_party\minhook\include /Fobuild\tests\ tests\snow_test.cpp third_party\minhook\src\*.c third_party\minhook\src\hde\hde64.c /link /OUT:build\tests\snow_test.exe >build\tests\log2.txt || (type build\tests\log2.txt & exit /b 1)
 build\tests\snow_test.exe || exit /b 1
 cl /nologo /std:c++17 /O2 /EHsc /MT /utf-8 /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /D_CRT_SECURE_NO_WARNINGS /Isdk /Isrc /Ibuild\shaders /Fobuild\tests\ tests\late_test.cpp src\drawing.cpp src\render\*.cpp /link d3d12.lib dxgi.lib dxguid.lib /OUT:build\tests\late_test.exe >build\tests\log4.txt || (type build\tests\log4.txt & exit /b 1)
-for %%C in (normal late taken foreign) do build\tests\late_test.exe %%C || exit /b 1
+cl /nologo /O2 /MT /LD tests\late_other.cpp /Fobuild\tests\ /link /OUT:build\tests\late_other.dll /IMPLIB:build\tests\late_other.lib >nul || exit /b 1
+for %%C in (normal late taken beside foreign) do build\tests\late_test.exe %%C || exit /b 1
 for %%k in (1 2 3) do cl /nologo /std:c++17 /O2 /EHsc /MT /LD /DKIND=%%k tests\other_mod.cpp /Fobuild\tests\other%%k.obj /link /OUT:build\tests\other%%k.asi /IMPLIB:build\tests\other.lib >build\tests\log3.txt || (type build\tests\log3.txt & exit /b 1)
 set FAILED=0
 build\tests\draw_test.exe %* || set FAILED=1

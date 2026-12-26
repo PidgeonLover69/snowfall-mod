@@ -2,7 +2,7 @@
 
 ## Step by step
 
-1. **Download** `Snowfall-Windows-v1.0.1.zip` from https://github.com/PidgeonLover69/snowfall-mod/releases/latest.
+1. **Download** `Snowfall-Windows-v1.0.2.zip` from https://github.com/PidgeonLover69/snowfall-mod/releases/latest.
 2. **Close the game.**
 3. **Find your `mods` folder.** It is the folder with `ViceHook.dll` in it. Where it is depends on the PC build you use:
    - usually it is beside the program that starts the game, or one folder above it;
@@ -17,7 +17,7 @@
    ```
 5. **Start the game** and load into the world. A few seconds later a line on the screen says which button opens the menu, and it begins to snow.
 
-Other mods can stay where they are. One exception for now: do not use it together with Dragon Mode or another mod that draws into the picture itself.
+Other mods can stay where they are. If you use Dragon Mode too, it has to be version 1.0.4 or newer. Other mods that draw into the picture themselves have not been tried.
 
 ## No ViceHook yet?
 

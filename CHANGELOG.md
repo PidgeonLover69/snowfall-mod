@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- Works together with Dragon Mode, from version 1.0.4 of that mod on. The warning is gone.
+- Fixed: when another mod had come first and both were loaded late, the mod could not find the game's graphics and said that it was loaded too late.
+
 ## 1.0.1
 
 - Fixed: at some starts the mod was loaded a moment after the game had set up its graphics, and said "snow cannot be drawn on this setup". It now finds the graphics that are already there. This also helps when it is loaded while you play.

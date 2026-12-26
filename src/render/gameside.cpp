@@ -322,7 +322,8 @@ void lookForDevice() {
     if (g_standing != Standing::Waiting) return;
     HMODULE in = nullptr;
     void *device = nullptr, *again = nullptr, *allocator = nullptr, *list = nullptr, *queue = nullptr;
-    const bool known = g_createDevice && GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCWSTR>(g_createDevice), &in) && in == GetModuleHandleW(nullptr);
+    const bool known = g_createDevice && GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCWSTR>(g_createDevice), &in) &&
+                       (in == GetModuleHandleW(nullptr) || GetProcAddress(in, "TableOwn"));   // the layer's own, or that of a mod with the same rule, which leads on to it
     if (known) {
         alignas(16) uint32_t params[64] = {0x00020004};   // the version of the interface; the layer reads no more
         const auto release = [](void* o) { if (o) (*reinterpret_cast<unsigned long (***)(void*)>(o))[2](o); };
@@ -341,7 +342,7 @@ void lookForDevice() {
         }
         release(list), release(allocator), release(again), release(device);
     }
-    void* const now = known ? *g_slot : nullptr;
+    void* const now = g_slot ? *g_slot : nullptr;
     logf("drawing: the game's device was made before this mod could see it (%s). Asked for again: %s", !g_createDevice ? "its call was never found" : now == reinterpret_cast<void*>(&onCreateDevice) ? "loaded late" : "the call was taken over by another mod or the layer",
          !known ? "not possible here" : g_standing != Standing::Watching ? "not found" : !list ? "found, without its lists" : queue ? "found, with its lists and queues" : "found, with its lists");
     if (g_standing != Standing::Watching || !list) g_standing = Standing::Late;

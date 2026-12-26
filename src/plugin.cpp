@@ -118,7 +118,7 @@ void scriptMain() {
     static unsigned runs = 0;
     const unsigned mine = ++runs;
     const uint32_t loader = getHookVersion();
-    logf("Snowfall 1.0.1: scripts run%s, game build %u, loader %u.%u.%u, program %s", mine > 1 ? " again" : "", getGameVersion(), loader >> 16, loader >> 8 & 255, loader & 255, program().c_str());
+    logf("Snowfall 1.0.2: scripts run%s, game build %u, loader %u.%u.%u, program %s", mine > 1 ? " again" : "", getGameVersion(), loader >> 16, loader >> 8 & 255, loader & 255, program().c_str());
     keys::start();
     if (mine > 1) menu::shut();
     double hello = 0, report = 0, silent = 0, lost = 0, together = 0;

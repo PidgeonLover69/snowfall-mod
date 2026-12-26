@@ -21,7 +21,7 @@ Snowfall does not include ViceHook. It was tested with version 0.3.2.
 ## Install
 
 1. Close the game.
-2. Download `Snowfall-Windows-v1.0.1.zip` from the [releases page](https://github.com/PidgeonLover69/snowfall-mod/releases/latest).
+2. Download `Snowfall-Windows-v1.0.2.zip` from the [releases page](https://github.com/PidgeonLover69/snowfall-mod/releases/latest).
 3. Open the zip and copy `Snowfall.asi` into your `mods` folder, next to `ViceHook.dll`.
 4. Start the game. It begins to snow a few seconds after you are in the world. The first time, a line at the top says which button opens the menu.
 
@@ -58,11 +58,14 @@ Close the game, then delete `Snowfall.asi` and the folder `Snowfall` from your `
 
 Both on Windows 11 with a GeForce RTX 4090, driver 617.42, and ViceHook 0.3.2 built from its source. Other builds that load ViceHook may work, but nobody has tried them yet. AMD and Intel cards and changing the resolution while you play are not tested. Before it draws anything, the mod checks on the graphics card that it reads the right things. If they do not match, it says so and stays off.
 
+Snowfall 1.0.2 and Dragon Mode 1.0.4 were also tested together on that card, with vodka 0.7.7: change, flight, fire, landing, snow off and on, in both loading orders and with all mods loaded again while playing. These were short runs of a few minutes, by day, without frame generation.
+
 What it costs on that card: about 0.2 to 0.3 milliseconds a picture for the snow on the ground and 0.1 for the flakes.
 
 ## Known faults
 
-- Do not use it together with another mod that draws into the picture itself, such as Dragon Mode, for now. In a test with early versions of both, the graphics card stopped and the game closed.
+- With Dragon Mode: use Snowfall 1.0.2 and Dragon Mode 1.0.4 or newer together, not older ones. In a test with early versions of both, the graphics card stopped and the game closed. Other mods that draw into the picture themselves have not been tried.
+- Snow also lies on the dragon of that mod, so in flight his back and wings are white from above.
 - Cars and people stay without snow, and nothing leaves tracks.
 - Roofs are known for about 20 metres around the camera. Further away snow can lie under them. The small roofs of bus stops are not known at all.
 - With HDR and an interface that the build shows as a picture of its own, flakes can lie over the interface.
