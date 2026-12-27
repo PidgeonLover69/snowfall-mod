@@ -5,7 +5,7 @@ cd /d "%~dp0"
 where cl >nul 2>&1
 if not errorlevel 1 goto have_cl
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
-for /f "usebackq delims=" %%I in (`""%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath"`) do call "%%I\VC\Auxiliary\Build\vcvars64.bat" >nul
+for /f "usebackq delims=" %%I in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%I\VC\Auxiliary\Build\vcvars64.bat" >nul
 where cl >nul 2>&1
 if errorlevel 1 echo The Visual Studio C++ tools were not found.& exit /b 1
 :have_cl
